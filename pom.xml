@@ -16,6 +16,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <antlr4.visitor>true</antlr4.visitor>
         <antlr4.listener>true</antlr4.listener>
+        <!-- TestNG suite to run; override with -Dnanodb.suite=testng.xml -->
+        <nanodb.suite>testng-all.xml</nanodb.suite>
     </properties>
 
 
@@ -130,19 +132,34 @@
                 </executions>
 
                 <configuration>
+                    <!--
+                        Fork a fresh JVM per test class.  Each SqlTestCase
+                        subclass starts and shuts down its own NanoDBServer over
+                        the shared "test_datafiles" directory; on Windows the OS
+                        does not always release the tuple-file handles between
+                        classes within a single reused JVM, which makes the next
+                        class's FileUtils.cleanDirectory() fail.  Using a fresh
+                        fork per class guarantees the OS releases those handles
+                        when the JVM exits.
+                    -->
                     <forkCount>1</forkCount>
-                    <reuseForks>true</reuseForks>
+                    <reuseForks>false</reuseForks>
 
                     <systemPropertyVariables>
                         <log4j.configurationFile>log4j2.properties</log4j.configurationFile>
                     </systemPropertyVariables>
 
                     <!--
-                    <suiteXmlFiles>
-                        <suiteXmlFile>testng.xml</suiteXmlFile>
-                    </suiteXmlFiles>
+                        We do not restrict the run to a TestNG group or suite
+                        file; by default surefire's TestNG provider discovers
+                        and runs every @Test-annotated class under src/test.
+                        This exercises the full set of functional tests for the
+                        implemented assignments (storage layer, SQL translation
+                        & joins, grouping/aggregation, subqueries, constraints,
+                        parser, and framework).  Individual classes can still be
+                        selected on the command line, e.g.:
+                            mvn test -Dtest=TestAggregation
                     -->
-                    <groups>framework,parser</groups>
                 </configuration>
             </plugin>
 

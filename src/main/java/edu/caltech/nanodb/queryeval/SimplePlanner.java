@@ -7,6 +7,7 @@ import java.util.Map;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import edu.caltech.nanodb.expressions.Environment;
 import edu.caltech.nanodb.expressions.Expression;
 import edu.caltech.nanodb.expressions.FunctionCall;
 import edu.caltech.nanodb.expressions.OrderByExpression;
@@ -96,7 +97,13 @@ public class SimplePlanner implements Planner {
         Expression whereExpr = selClause.getWhereExpr();
         if (whereExpr != null) {
             validateNoAggregates(whereExpr, "WHERE");
-            plan = addPredicate(plan, whereExpr);
+            PlanNode filterNode = addPredicate(plan, whereExpr);
+            // Plan any subqueries in the WHERE predicate, using the filter
+            // node's environment so that correlated subqueries can resolve
+            // references to the outer query's tuple.
+            planSubqueries(whereExpr, enclosingSelects,
+                filterNode.getEnvironment());
+            plan = filterNode;
         }
 
         // 3)  Handle grouping and aggregation.  We must extract aggregate
@@ -141,12 +148,32 @@ public class SimplePlanner implements Planner {
         // 4)  Apply the HAVING predicate, if present.  This filters the grouped
         //     results, so it goes above the grouping/aggregate node.
         if (newHaving != null) {
-            plan = addPredicate(plan, newHaving);
+            PlanNode havingNode = addPredicate(plan, newHaving);
+            planSubqueries(newHaving, enclosingSelects,
+                havingNode.getEnvironment());
+            plan = havingNode;
         }
 
         // 5)  Apply the projection, unless this is a trivial "SELECT *".
         if (!selClause.isTrivialProject()) {
-            plan = new ProjectNode(plan, selectValues);
+            ProjectNode projectNode;
+            if (plan == null) {
+                // No FROM clause (e.g. "SELECT 3 + 2 AS five;").  Use the
+                // leaf-project constructor, which generates a single tuple from
+                // the projection spec.
+                projectNode = new ProjectNode(selectValues);
+            }
+            else {
+                projectNode = new ProjectNode(plan, selectValues);
+            }
+            // Plan any subqueries that appear in the SELECT expressions.
+            for (SelectValue sv : selectValues) {
+                if (sv.isExpression()) {
+                    planSubqueries(sv.getExpression(), enclosingSelects,
+                        projectNode.getEnvironment());
+                }
+            }
+            plan = projectNode;
         }
 
         // 6)  Apply ORDER BY, if present.
@@ -259,6 +286,30 @@ public class SimplePlanner implements Planner {
                 "Cannot apply a predicate without a source plan.");
         }
         return new SimpleFilterNode(plan, predicate);
+    }
+
+
+    /**
+     * Scans the specified expression for subquery operators (scalar,
+     * <tt>IN</tt> and <tt>EXISTS</tt> subqueries), generating an execution plan
+     * for each one.  For correlated subqueries, the supplied environment (that
+     * of the plan-node that will evaluate the enclosing expression) is wired
+     * into the subquery's plan-tree so that outer-column references resolve.
+     *
+     * @param expr the expression to scan for subqueries
+     * @param enclosingSelects the enclosing select clauses
+     * @param environment the environment of the evaluating plan-node, used for
+     *        correlated subquery evaluation
+     */
+    private void planSubqueries(Expression expr,
+        List<SelectClause> enclosingSelects, Environment environment) {
+
+        if (expr == null)
+            return;
+
+        SubqueryPlanner subPlanner =
+            new SubqueryPlanner(this, enclosingSelects, environment);
+        expr.traverse(subPlanner);
     }
 
 

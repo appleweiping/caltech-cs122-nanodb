@@ -1,4 +1,3 @@
-<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd" >
 
 <!--
   Full test suite for the implemented assignments.  Unlike the default
@@ -47,6 +46,14 @@
       <class name="edu.caltech.test.nanodb.sql.TestGroupingAndAggregation" />
       <class name="edu.caltech.test.nanodb.sql.TestHaving" />
       <class name="edu.caltech.test.nanodb.functions.TestSimpleFunctions" />
+    </classes>
+  </test>
+
+  <test name="assignment5-subqueries">
+    <classes>
+      <class name="edu.caltech.test.nanodb.sql.TestInPredicates" />
+      <class name="edu.caltech.test.nanodb.sql.TestExists" />
+      <class name="edu.caltech.test.nanodb.sql.TestScalarSubquery" />
     </classes>
   </test>
 

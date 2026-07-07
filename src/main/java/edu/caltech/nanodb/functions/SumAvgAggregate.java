@@ -91,9 +91,14 @@ public class SumAvgAggregate extends AggregateFunction {
             return null;
         }
         else if (computeAverage) {
-            // Compute average from the sum and count.
+            // Compute average from the sum and count.  SQL's AVG produces a
+            // fractional result, so we divide by the count as a floating-point
+            // value; otherwise an integer sum divided by an integer count would
+            // perform integer division and truncate the average (e.g. AVG over
+            // integers 900000, 2100000, 1700000 would yield 1566666 instead of
+            // 1566666.666...).
             return ArithmeticOperator.evalObjects(
-                ArithmeticOperator.Type.DIVIDE, sum, Integer.valueOf(count));
+                ArithmeticOperator.Type.DIVIDE, sum, Double.valueOf(count));
         }
         else {
             // Just return the sum.

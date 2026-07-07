@@ -506,27 +506,30 @@ public abstract class PageTuple implements Tuple {
         ColumnType colType = schema.getColumnInfo(iCol).getType();
         int dataLength = getColumnValueSize(colType, valueOffset);
 
-        // Remove the space occupied by the column's value.  This slides the
-        // data at lower offsets forward (toward higher offsets), so all columns
-        // that appeared *before* this one in the tuple layout shift by
-        // dataLength bytes.
-        deleteTupleDataRange(valueOffset, dataLength);
-
-        // Mark the column as NULL in the tuple's null-bitmap.
+        // Set the column's NULL flag *before* moving any data.  The null-bitmap
+        // lives at the start of the tuple, at the current pageOffset, and that
+        // region is about to shift.
         setNullFlag(iCol, true);
 
-        // Now fix up the cached value-offsets.  This column is now NULL.
-        valueOffsets[iCol] = NULL_OFFSET;
+        // Remove the space occupied by the column's value.  In NanoDB, tuple
+        // data grows downward from a fixed end-offset, so removing bytes slides
+        // everything at lower addresses than valueOffset *up* (toward higher
+        // addresses) by dataLength.  That includes the tuple's header/bitmap
+        // and all columns laid out before this one.
+        deleteTupleDataRange(valueOffset, dataLength);
 
-        // Every non-NULL column that started at a *lower* offset than the
-        // removed value has been shifted forward by dataLength bytes.
+        // The tuple's start (and its null-bitmap) moved up by dataLength; the
+        // end-offset is fixed.
+        pageOffset += dataLength;
+
+        // Fix up the cached value-offsets.  Every non-NULL column whose value
+        // started at an address *below* the removed value shifted up by
+        // dataLength.  This column itself is now NULL.
         for (int i = 0; i < schema.numColumns(); i++) {
             if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < valueOffset)
                 valueOffsets[i] += dataLength;
         }
-
-        // The tuple's end also shifts forward by the removed bytes.
-        endOffset += dataLength;
+        valueOffsets[iCol] = NULL_OFFSET;
     }
 
 
@@ -560,16 +563,23 @@ public abstract class PageTuple implements Tuple {
 
         int writeOffset;
 
+        // Recall the NanoDB tuple layout:  a tuple occupies the address range
+        // [pageOffset, endOffset), with the null-bitmap at the start
+        // (pageOffset) and column values laid out in schema order at increasing
+        // addresses.  endOffset is a *fixed* anchor at the high-address end of
+        // the tuple; making the tuple bigger or smaller moves pageOffset (and
+        // the columns before the changed one), never endOffset.
+        //
+        //   insertTupleDataRange(off, len):  slides everything at addresses
+        //     below off down by len (pageOffset decreases by len).
+        //   deleteTupleDataRange(off, len):  slides everything at addresses
+        //     below off up by len   (pageOffset increases by len).
+
         if (isNullValue(iCol)) {
-            // The column was previously NULL, so no space is currently
-            // allocated for it.  We must insert space for the new value at the
-            // correct position in the tuple.
-            //
+            // The column was previously NULL, so no space is allocated for it.
             // The value for column iCol logically goes immediately before the
-            // value of the next non-NULL column (columns are laid out in
-            // schema order).  We find that insertion offset by scanning forward
-            // for the first non-NULL column after iCol; if none exists, the
-            // value is appended at the end of the tuple's data.
+            // value of the next non-NULL column (in address order); if there is
+            // no later non-NULL column, it is appended at the tuple's high end.
             int insertOffset = endOffset;
             for (int i = iCol + 1; i < schema.numColumns(); i++) {
                 if (valueOffsets[i] != NULL_OFFSET) {
@@ -578,24 +588,22 @@ public abstract class PageTuple implements Tuple {
                 }
             }
 
-            // Make room for the new value.  This slides data at lower offsets
-            // backward (toward lower offsets), so columns before the insertion
-            // point shift by newDataLength bytes.
+            // Clear the null-flag before we move the tuple header.
+            setNullFlag(iCol, false);
+
+            // Make room for the new value.  Everything below insertOffset
+            // (header + earlier columns) shifts down by newDataLength.
             insertTupleDataRange(insertOffset, newDataLength);
 
             writeOffset = insertOffset - newDataLength;
+            pageOffset -= newDataLength;
 
-            // Clear the null-flag for this column.
-            setNullFlag(iCol, false);
-
-            // Fix up cached offsets:  every non-NULL column that started at an
-            // offset strictly *before* the insertion point moved backward by
-            // newDataLength bytes.
+            // Fix up cached offsets:  every non-NULL column below insertOffset
+            // moved down by newDataLength.
             for (int i = 0; i < schema.numColumns(); i++) {
                 if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < insertOffset)
                     valueOffsets[i] -= newDataLength;
             }
-            endOffset -= newDataLength;
 
             // Record the new offset for this column.
             valueOffsets[iCol] = writeOffset;
@@ -608,31 +616,29 @@ public abstract class PageTuple implements Tuple {
             int sizeChange = newDataLength - oldDataLength;
 
             if (sizeChange > 0) {
-                // New value is larger:  insert additional space at the *start*
-                // of the existing value.  insertTupleDataRange moves data at
-                // offsets below oldOffset backward by sizeChange bytes.
+                // New value is larger:  insert sizeChange bytes at the start of
+                // the existing value.  Everything below oldOffset shifts down.
                 insertTupleDataRange(oldOffset, sizeChange);
 
+                pageOffset -= sizeChange;
                 for (int i = 0; i < schema.numColumns(); i++) {
                     if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < oldOffset)
                         valueOffsets[i] -= sizeChange;
                 }
-                endOffset -= sizeChange;
                 writeOffset = oldOffset - sizeChange;
                 valueOffsets[iCol] = writeOffset;
             }
             else if (sizeChange < 0) {
                 // New value is smaller:  remove the excess bytes from the front
-                // of the old value.  deleteTupleDataRange moves data at offsets
-                // below (oldOffset) forward by (-sizeChange) bytes.
+                // of the old value.  Everything below oldOffset shifts up.
                 int removeLen = -sizeChange;
                 deleteTupleDataRange(oldOffset, removeLen);
 
+                pageOffset += removeLen;
                 for (int i = 0; i < schema.numColumns(); i++) {
                     if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < oldOffset)
                         valueOffsets[i] += removeLen;
                 }
-                endOffset += removeLen;
                 writeOffset = oldOffset + removeLen;
                 valueOffsets[iCol] = writeOffset;
             }

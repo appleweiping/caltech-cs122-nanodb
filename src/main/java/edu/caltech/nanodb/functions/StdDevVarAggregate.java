@@ -68,10 +68,13 @@ public class StdDevVarAggregate extends AggregateFunction {
             return null;
         else {
             int count = values.size();
-            // Compute average from the sum and count.
+            // Compute average from the sum and count.  Divide by the count as a
+            // floating-point value so that integer inputs don't produce a
+            // truncated (integer-division) mean, which would then corrupt the
+            // variance/standard-deviation computation.
             Object avg = ArithmeticOperator.evalObjects(
-                ArithmeticOperator.Type.DIVIDE, sum, Integer.valueOf(count));
-            
+                ArithmeticOperator.Type.DIVIDE, sum, Double.valueOf(count));
+
             // Compute the sum of the square of the residuals.
             Object sumSquaresResids = squareDifference(values.get(0), avg);
             for (int i = 1; i < count; i++) {
@@ -79,11 +82,11 @@ public class StdDevVarAggregate extends AggregateFunction {
                     ArithmeticOperator.Type.ADD, sumSquaresResids,
                     squareDifference(values.get(i), avg));
             }
-            
-            // Compute the variance.
+
+            // Compute the variance (population variance:  divide by N).
             Object var = ArithmeticOperator.evalObjects(
-                ArithmeticOperator.Type.DIVIDE, sumSquaresResids, 
-                Integer.valueOf(count));
+                ArithmeticOperator.Type.DIVIDE, sumSquaresResids,
+                Double.valueOf(count));
             
             // Compute standard deviation if necessary.
             if (computeStdDev) {

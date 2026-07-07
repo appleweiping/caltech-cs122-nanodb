@@ -865,17 +865,25 @@ public class NanoSQLTranslator extends NanoSQLBaseVisitor<Object> {
 
         // We handle "DISTINCT" and wildcard arguments in a special way, by
         // modifying the function name to indicate these characteristics.
+        // A wildcard argument (e.g. COUNT(*)) selects the "#STAR" variant;
+        // otherwise, if DISTINCT was specified (e.g. COUNT(DISTINCT n)), we
+        // select the "#DISTINCT" variant.  Note that DISTINCT is orthogonal to
+        // the argument count, so it must be checked even for single-argument
+        // aggregates (the original code only handled it for multi-arg calls).
+        boolean isWildcard = false;
         if (args.size() == 1) {
             Expression e = args.get(0);
             if (e instanceof ColumnValue) {
                 ColumnName colName = ((ColumnValue) e).getColumnName();
                 if (colName.isColumnWildcard())
-                    functionName += "#STAR";
+                    isWildcard = true;
             }
         }
-        else if (distinct) {
+
+        if (isWildcard)
+            functionName += "#STAR";
+        else if (distinct)
             functionName += "#DISTINCT";
-        }
 
         FunctionCall fnCall = new FunctionCall(functionName, distinct, args);
         if (functionDirectory != null)
