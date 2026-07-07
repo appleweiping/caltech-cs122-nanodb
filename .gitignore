@@ -9,3 +9,7 @@ target
 .project
 .settings/
 dependency-reduced-pom.xml
+
+# Large course-provided benchmark datasets (insert-performance test data).
+# Not redistributed here; regenerate/download from the course materials.
+schemas/insert-perf/
