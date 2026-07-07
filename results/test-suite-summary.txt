@@ -1,0 +1,50 @@
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.504 s - in edu.caltech.test.nanodb.constraints.TestPrimaryKeyOps
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.14 s - in edu.caltech.test.nanodb.expressions.TestArithmeticOperator
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.181 s - in edu.caltech.test.nanodb.expressions.TestBooleanOperator
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.154 s - in edu.caltech.test.nanodb.expressions.TestColumnName
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.467 s - in edu.caltech.test.nanodb.expressions.TestCompareOperator
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.741 s - in edu.caltech.test.nanodb.expressions.TestDateTimeOperations
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.145 s - in edu.caltech.test.nanodb.expressions.TestDateTimeUtils
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.029 s - in edu.caltech.test.nanodb.expressions.TestInValuesOperator
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.293 s - in edu.caltech.test.nanodb.expressions.TestTupleComparator
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.13 s - in edu.caltech.test.nanodb.expressions.TestTupleLiteral
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.421 s - in edu.caltech.test.nanodb.expressions.TestTypeConverter
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.081 s - in edu.caltech.test.nanodb.functions.TestSimpleFunctions
+[ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 6.797 s <<< FAILURE! - in edu.caltech.test.nanodb.indexes.TestIndexOps
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.283 s - in edu.caltech.test.nanodb.plannodes.PlanNodeTestCase
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.815 s - in edu.caltech.test.nanodb.plannodes.TestTupleBagNode
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.001 s - in edu.caltech.test.nanodb.relations.TestColumnRefs
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.225 s - in edu.caltech.test.nanodb.relations.TestSchema
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.983 s - in edu.caltech.test.nanodb.sql.SqlTestCase
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.339 s - in edu.caltech.test.nanodb.sql.TestAggregation
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.862 s - in edu.caltech.test.nanodb.sql.TestExists
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.829 s - in edu.caltech.test.nanodb.sql.TestGroupBy
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.829 s - in edu.caltech.test.nanodb.sql.TestGroupingAndAggregation
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.733 s - in edu.caltech.test.nanodb.sql.TestHaving
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.718 s - in edu.caltech.test.nanodb.sql.TestInPredicates
+[ERROR] Tests run: 4, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 9.57 s <<< FAILURE! - in edu.caltech.test.nanodb.sql.TestNaturalUsingJoins
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.817 s - in edu.caltech.test.nanodb.sql.TestScalarSubquery
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.576 s - in edu.caltech.test.nanodb.sql.TestSelectProject
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.92 s - in edu.caltech.test.nanodb.sql.TestSimpleSelects
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.536 s - in edu.caltech.test.nanodb.sql.TestStringMatch
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.906 s - in edu.caltech.test.nanodb.sqlparse.TestParserCreateIndex
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.436 s - in edu.caltech.test.nanodb.sqlparse.TestParserCreateTable
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.585 s - in edu.caltech.test.nanodb.sqlparse.TestParserDelete
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.253 s - in edu.caltech.test.nanodb.sqlparse.TestParserExpressions
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.686 s - in edu.caltech.test.nanodb.sqlparse.TestParserInsert
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.735 s - in edu.caltech.test.nanodb.sqlparse.TestParserSelect
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.756 s - in edu.caltech.test.nanodb.sqlparse.TestParserTableUtils
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.301 s - in edu.caltech.test.nanodb.sqlparse.TestParserTransaction
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.06 s - in edu.caltech.test.nanodb.sqlparse.TestParserUpdate
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.002 s - in edu.caltech.test.nanodb.sqlparse.TestParserUtility
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 66.87 s - in edu.caltech.test.nanodb.storage.heapfile.TestHeapTableFormat
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.669 s - in edu.caltech.test.nanodb.storage.StorageTestCase
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.668 s - in edu.caltech.test.nanodb.storage.TableFormatTestCase
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.149 s <<< FAILURE! - in edu.caltech.test.nanodb.storage.TestBufferManager
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.344 s - in edu.caltech.test.nanodb.storage.TestDBFile
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.186 s - in edu.caltech.test.nanodb.storage.TestDBPage
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.88 s - in edu.caltech.test.nanodb.storage.TestFileManager
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.981 s - in edu.caltech.test.nanodb.storage.TestFilePointer
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.819 s - in edu.caltech.test.nanodb.storage.writeahead.TestLogSequenceNumber
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.981 s - in edu.caltech.test.nanodb.util.TestArrayUtil
+[ERROR] Tests run: 206, Failures: 5, Errors: 0, Skipped: 0

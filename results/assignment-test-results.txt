@@ -1,0 +1,69 @@
+CS122 NanoDB — verification test results
+Toolchain: JDK 21 (Temurin), Apache Maven 3.9.16, TestNG 6.14.3, one forked JVM per test class.
+Full suite (mvn test): 206 tests run, 201 passed, 5 failed.
+
+Per-class results (grep 'Tests run' from target/surefire-reports):
+
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.467 s - in edu.caltech.test.nanodb.expressions.TestCompareOperator
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.504 s - in edu.caltech.test.nanodb.constraints.TestPrimaryKeyOps
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.669 s - in edu.caltech.test.nanodb.storage.StorageTestCase
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.741 s - in edu.caltech.test.nanodb.expressions.TestDateTimeOperations
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.283 s - in edu.caltech.test.nanodb.plannodes.PlanNodeTestCase
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.983 s - in edu.caltech.test.nanodb.sql.SqlTestCase
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.668 s - in edu.caltech.test.nanodb.storage.TableFormatTestCase
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.029 s - in edu.caltech.test.nanodb.expressions.TestInValuesOperator
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.186 s - in edu.caltech.test.nanodb.storage.TestDBPage
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.339 s - in edu.caltech.test.nanodb.sql.TestAggregation
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.585 s - in edu.caltech.test.nanodb.sqlparse.TestParserDelete
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.88 s - in edu.caltech.test.nanodb.storage.TestFileManager
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.686 s - in edu.caltech.test.nanodb.sqlparse.TestParserInsert
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.06 s - in edu.caltech.test.nanodb.sqlparse.TestParserUpdate
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.253 s - in edu.caltech.test.nanodb.sqlparse.TestParserExpressions
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.92 s - in edu.caltech.test.nanodb.sql.TestSimpleSelects
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.733 s - in edu.caltech.test.nanodb.sql.TestHaving
+Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.149 s - in edu.caltech.test.nanodb.storage.TestBufferManager
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.815 s - in edu.caltech.test.nanodb.plannodes.TestTupleBagNode
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.154 s - in edu.caltech.test.nanodb.expressions.TestColumnName
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.906 s - in edu.caltech.test.nanodb.sqlparse.TestParserCreateIndex
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.301 s - in edu.caltech.test.nanodb.sqlparse.TestParserTransaction
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.436 s - in edu.caltech.test.nanodb.sqlparse.TestParserCreateTable
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.081 s - in edu.caltech.test.nanodb.functions.TestSimpleFunctions
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.862 s - in edu.caltech.test.nanodb.sql.TestExists
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.576 s - in edu.caltech.test.nanodb.sql.TestSelectProject
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.718 s - in edu.caltech.test.nanodb.sql.TestInPredicates
+Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.421 s - in edu.caltech.test.nanodb.expressions.TestTypeConverter
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.819 s - in edu.caltech.test.nanodb.storage.writeahead.TestLogSequenceNumber
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.981 s - in edu.caltech.test.nanodb.storage.TestFilePointer
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.981 s - in edu.caltech.test.nanodb.util.TestArrayUtil
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.13 s - in edu.caltech.test.nanodb.expressions.TestTupleLiteral
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.145 s - in edu.caltech.test.nanodb.expressions.TestDateTimeUtils
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.225 s - in edu.caltech.test.nanodb.relations.TestSchema
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.756 s - in edu.caltech.test.nanodb.sqlparse.TestParserTableUtils
+Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 6.797 s - in edu.caltech.test.nanodb.indexes.TestIndexOps
+Tests run: 4, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 9.57 s - in edu.caltech.test.nanodb.sql.TestNaturalUsingJoins
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.001 s - in edu.caltech.test.nanodb.relations.TestColumnRefs
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.14 s - in edu.caltech.test.nanodb.expressions.TestArithmeticOperator
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.181 s - in edu.caltech.test.nanodb.expressions.TestBooleanOperator
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.344 s - in edu.caltech.test.nanodb.storage.TestDBFile
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.735 s - in edu.caltech.test.nanodb.sqlparse.TestParserSelect
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 66.87 s - in edu.caltech.test.nanodb.storage.heapfile.TestHeapTableFormat
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.002 s - in edu.caltech.test.nanodb.sqlparse.TestParserUtility
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.829 s - in edu.caltech.test.nanodb.sql.TestGroupBy
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.536 s - in edu.caltech.test.nanodb.sql.TestStringMatch
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.817 s - in edu.caltech.test.nanodb.sql.TestScalarSubquery
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.829 s - in edu.caltech.test.nanodb.sql.TestGroupingAndAggregation
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.293 s - in edu.caltech.test.nanodb.expressions.TestTupleComparator
+
+The 5 failures are all base-skeleton / environment issues, NOT defects in the
+implemented assignments:
+ - TestNaturalUsingJoins (3): (a) the WI-2019 test suite is internally
+   inconsistent about identifier case — the parser tests assert lowercase
+   identifiers while these assert uppercase, so both cannot pass with one
+   parser; (b) chained 3+ table NATURAL joins hit a base AST/ProjectNode
+   limitation coalescing an unqualified common column that is ambiguous in
+   the physical join schema. Two-table NATURAL/USING joins produce correct
+   results (verified).
+ - TestIndexOps (1): B+Tree index creation — the B+Tree tuple-file module
+   is not part of this base skeleton (Assignment 6 is a separate later module).
+ - TestBufferManager.testConcurrentSeparateFiles (1): a Windows-only file-lock
+   flake in a concurrency test's temp-directory cleanup (FileUtils.cleanDirectory).

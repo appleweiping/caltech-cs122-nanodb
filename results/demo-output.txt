@@ -1,0 +1,77 @@
+Created table:  employees
+Created table:  depts
+UPDATE took 0.004198 sec to evaluate.
+Updated 1 rows.
+UPDATE took 0.001382 sec to evaluate.
+Updated 1 rows.
+DELETE took 0.002158 sec to evaluate.
+Deleted 1 rows.
++--------+-----------+-------+--------+
+| emp_id | name      | dept  | salary |
++--------+-----------+-------+--------+
+|      1 | Alexandra | Eng   | 120000 |
+|      3 | Carol     | Sales | 105000 |
+|      4 | Dan       | null  |  85000 |
+|      5 | Eve       | Eng   | 130000 |
++--------+-----------+-------+--------+
+
+SELECT took 0.015382 sec to evaluate.
+Selected 4 rows.
++-------+-----+----------+--------+
+| dept  | #A0 | #A1      | #A2    |
++-------+-----+----------+--------+
+| Eng   |   2 | 125000.0 | 130000 |
+| Sales |   1 | 105000.0 | 105000 |
+| null  |   1 |  85000.0 |  85000 |
++-------+-----+----------+--------+
+
+SELECT took 0.032517 sec to evaluate.
+Selected 3 rows.
++-----------+--------+------------+
+| name      | salary | location   |
++-----------+--------+------------+
+| Alexandra | 120000 | Building A |
+| Carol     | 105000 | Building B |
+| Eve       | 130000 | Building A |
++-----------+--------+------------+
+
+SELECT took 0.005872 sec to evaluate.
+Selected 3 rows.
++-----------+------------+
+| name      | location   |
++-----------+------------+
+| Alexandra | Building A |
+| Carol     | Building B |
+| Dan       | null       |
+| Eve       | Building A |
++-----------+------------+
+
+SELECT took 0.006504 sec to evaluate.
+Selected 4 rows.
+Analyzing table employees
+Analyzing table depts
+Analysis complete.
+Explain Plan:
+    SimpleFilter[pred:  employees.salary > 100000] cost=[tuples=4.0, tupSize=20.3, cpuCost=8.0, blockIOs=1, largeSeeks=0]
+        FileScan[table:  employees] cost=[tuples=4.0, tupSize=20.3, cpuCost=4.0, blockIOs=1, largeSeeks=0]
+
+Estimated 4.000000 tuples with average size 20.250000
+Estimated number of block IOs:  1
++-----------+
+| name      |
++-----------+
+| Alexandra |
+| Eve       |
++-----------+
+
+SELECT took 0.004797 sec to evaluate.
+Selected 2 rows.
++-----------+
+| name      |
++-----------+
+| Alexandra |
+| Eve       |
++-----------+
+
+SELECT took 0.009995 sec to evaluate.
+Selected 2 rows.
