@@ -152,17 +152,35 @@ public class SelectivityEstimator {
 
         float selectivity = 1.0f;
 
+        int numTerms = bool.getNumTerms();
+
         switch (bool.getType()) {
         case AND_EXPR:
-            // TODO:  Compute selectivity of AND expression.
+            // Treating the terms as independent, the selectivity of an AND is
+            // the product of the individual term selectivities.
+            selectivity = 1.0f;
+            for (int i = 0; i < numTerms; i++) {
+                selectivity *= estimateSelectivity(bool.getTerm(i),
+                    exprSchema, stats);
+            }
             break;
 
         case OR_EXPR:
-            // TODO:  Compute selectivity of OR expression.
+            // Using the inclusion-exclusion principle for independent terms:
+            // P(A or B or ...) = 1 - product(1 - P(term_i)).
+            selectivity = 1.0f;
+            for (int i = 0; i < numTerms; i++) {
+                selectivity *= (1.0f - estimateSelectivity(bool.getTerm(i),
+                    exprSchema, stats));
+            }
+            selectivity = 1.0f - selectivity;
             break;
 
         case NOT_EXPR:
-            // TODO:  Compute selectivity of NOT expression.
+            // NOT has exactly one term; its selectivity is the complement of
+            // that term's selectivity.
+            selectivity = 1.0f - estimateSelectivity(bool.getTerm(0),
+                exprSchema, stats);
             break;
 
         default:
@@ -274,11 +292,21 @@ public class SelectivityEstimator {
         case NOT_EQUALS:
             // Compute the equality value.  Then, if inequality, invert the
             // result.
+            //
+            // For an equality "column = value", if the column has N distinct
+            // values (all assumed equally likely), then roughly 1/N of the
+            // rows will match.  If the number of unique values is unknown, we
+            // fall back on the default selectivity.
 
-            // TODO:  Compute the selectivity.  Note that the ColumnStats type
-            //        will return special values to indicate "unknown" stats;
-            //        your code should detect when this is the case, and fall
-            //        back on the default selectivity.
+            int numUnique = colStats.getNumUniqueValues();
+            if (numUnique > 0) {
+                selectivity = 1.0f / numUnique;
+
+                // For not-equals, invert.
+                if (compType == CompareOperator.Type.NOT_EQUALS)
+                    selectivity = 1.0f - selectivity;
+            }
+            // else:  unknown stats -> keep DEFAULT_SELECTIVITY.
 
             break;
 
@@ -286,6 +314,10 @@ public class SelectivityEstimator {
         case LESS_THAN:
             // Compute the greater-or-equal value.  Then, if less-than,
             // invert the result.
+            //
+            // For "column >= value", assuming values are uniformly spread
+            // between the column's minimum and maximum, the fraction of rows
+            // at or above the value is (max - value) / (max - min).
 
             // Only estimate selectivity for this kind of expression if the
             // column's type supports it.
@@ -293,9 +325,16 @@ public class SelectivityEstimator {
             if (typeSupportsCompareEstimates(sqlType) &&
                 colStats.hasDifferentMinMaxValues()) {
 
-                // TODO:  Compute the selectivity.  The if-condition ensures
-                //        that you will only compute selectivities if the type
-                //        supports it, and if there are valid stats.
+                Object minValue = colStats.getMinValue();
+                Object maxValue = colStats.getMaxValue();
+
+                // (max - value) / (max - min)
+                selectivity =
+                    computeRatio(value, maxValue, minValue, maxValue);
+
+                // For less-than, invert:  P(col < value) = 1 - P(col >= value).
+                if (compType == CompareOperator.Type.LESS_THAN)
+                    selectivity = 1.0f - selectivity;
             }
 
             break;
@@ -304,6 +343,9 @@ public class SelectivityEstimator {
         case GREATER_THAN:
             // Compute the less-or-equal value.  Then, if greater-than,
             // invert the result.
+            //
+            // For "column <= value", the fraction of rows at or below the
+            // value is (value - min) / (max - min).
 
             // Only estimate selectivity for this kind of expression if the
             // column's type supports it.
@@ -311,8 +353,16 @@ public class SelectivityEstimator {
             if (typeSupportsCompareEstimates(sqlType) &&
                 colStats.hasDifferentMinMaxValues()) {
 
-                // TODO:  Compute the selectivity.  Watch out for copy-paste
-                //        bugs...
+                Object minValue = colStats.getMinValue();
+                Object maxValue = colStats.getMaxValue();
+
+                // (value - min) / (max - min)
+                selectivity =
+                    computeRatio(minValue, value, minValue, maxValue);
+
+                // For greater-than, invert:  P(col > value) = 1 - P(col <= value).
+                if (compType == CompareOperator.Type.GREATER_THAN)
+                    selectivity = 1.0f - selectivity;
             }
 
             break;
@@ -360,10 +410,33 @@ public class SelectivityEstimator {
         ColumnStats colOneStats = stats.get(colOneIndex);
         ColumnStats colTwoStats = stats.get(colTwoIndex);
 
-        // TODO:  Compute the selectivity.  Note that the ColumnStats type
-        //        will return special values to indicate "unknown" stats;
-        //        your code should detect when this is the case, and fall
-        //        back on the default selectivity.
+        // We can make a reasonable estimate for equality/inequality between two
+        // columns.  Assuming the values of the column with fewer distinct
+        // values are a subset of the other, the probability that two rows agree
+        // on the joined columns is approximately 1 / max(V(col1), V(col2)).
+        switch (compType) {
+        case EQUALS:
+        case NOT_EQUALS:
+            int uniqueOne = colOneStats.getNumUniqueValues();
+            int uniqueTwo = colTwoStats.getNumUniqueValues();
+
+            // Only estimate if both columns have known distinct-value counts.
+            if (uniqueOne > 0 && uniqueTwo > 0) {
+                int maxUnique = Math.max(uniqueOne, uniqueTwo);
+                selectivity = 1.0f / maxUnique;
+
+                if (compType == CompareOperator.Type.NOT_EQUALS)
+                    selectivity = 1.0f - selectivity;
+            }
+            // else:  unknown stats -> keep DEFAULT_SELECTIVITY.
+
+            break;
+
+        default:
+            // For inequality comparisons between two columns, we don't have a
+            // good way to estimate selectivity, so fall back on the default.
+            break;
+        }
 
         return selectivity;
     }

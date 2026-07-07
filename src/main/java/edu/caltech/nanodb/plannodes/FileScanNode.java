@@ -227,11 +227,29 @@ public class FileScanNode extends SelectNode {
         TableStats tableStats = tupleFile.getStats();
         stats = tableStats.getAllColumnStats();
 
-        // TODO:  Compute the cost of the plan node!
-        cost = null;
+        // Base the cost on the table's statistics.  A file scan must read every
+        // data page and examine every tuple in the file.
+        float numTuples = tableStats.numTuples;
 
-        // TODO:  Update the statistics based on the predicate.
+        // If there is a predicate, it reduces the number of tuples produced by
+        // its estimated selectivity.
+        if (predicate != null) {
+            float selectivity = SelectivityEstimator.estimateSelectivity(
+                predicate, schema, stats);
+            numTuples *= selectivity;
+        }
 
+        // CPU cost is proportional to the number of tuples examined (every
+        // tuple in the file, regardless of the predicate).  The number of block
+        // reads is the number of data pages in the file.
+        float cpuCost = tableStats.numTuples;
+        long numBlockIOs = tableStats.numDataPages;
+
+        cost = new PlanCost(numTuples, tableStats.avgTupleSize, cpuCost,
+            numBlockIOs, /* numLargeSeeks */ 0);
+
+        // Note:  we currently leave the column-statistics unchanged; refining
+        // them based on the predicate is an optional enhancement.
     }
 
 

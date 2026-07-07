@@ -111,10 +111,27 @@ public class SimpleFilterNode extends SelectNode {
         schema = leftChild.getSchema();
         ArrayList<ColumnStats> childStats = leftChild.getStats();
 
-        // TODO:  Compute the cost of the plan node!
-        cost = null;
+        // The filter passes through the child's tuples, keeping only those that
+        // satisfy the predicate.  Base the cost on the child's cost, scaling the
+        // output tuple-count by the predicate's estimated selectivity.
+        PlanCost childCost = leftChild.getCost();
+        if (childCost != null) {
+            float selectivity = 1.0f;
+            if (predicate != null) {
+                selectivity = SelectivityEstimator.estimateSelectivity(
+                    predicate, schema, childStats);
+            }
 
-        // TODO:  Update the statistics based on the predicate.
+            cost = new PlanCost(childCost);
+            cost.numTuples *= selectivity;
+            // Evaluating the predicate against every input tuple adds CPU cost.
+            cost.cpuCost += childCost.numTuples;
+        }
+        else {
+            cost = null;
+        }
+
+        // We currently pass the child's column-statistics through unchanged.
         stats = childStats;
     }
 

@@ -426,8 +426,59 @@ page_scan:  // So we can break out of the outer loop from inside the inner loop.
 
     @Override
     public void analyze() {
-        // TODO:  Complete this implementation.
-        throw new UnsupportedOperationException("Not yet implemented!");
+        int numCols = schema.numColumns();
+
+        // Set up a stats-collector for each column, based on its SQL type.
+        ColumnStatsCollector[] collectors = new ColumnStatsCollector[numCols];
+        for (int iCol = 0; iCol < numCols; iCol++) {
+            collectors[iCol] = new ColumnStatsCollector(
+                schema.getColumnInfo(iCol).getType().getBaseType());
+        }
+
+        int numTuples = 0;
+        long totalTupleBytes = 0;
+
+        // Scan every tuple in the file, feeding each column-value into the
+        // corresponding collector, and accumulating tuple counts / sizes.
+        Tuple tuple = getFirstTuple();
+        while (tuple != null) {
+            numTuples++;
+
+            if (tuple instanceof HeapFilePageTuple) {
+                totalTupleBytes += ((HeapFilePageTuple) tuple).getSize();
+            }
+
+            for (int iCol = 0; iCol < numCols; iCol++)
+                collectors[iCol].addValue(tuple.getColumnValue(iCol));
+
+            Tuple next = getNextTuple(tuple);
+
+            // Unpin the tuple we just finished processing so that we don't leak
+            // buffer pages while scanning a large table.
+            tuple.unpin();
+            tuple = next;
+        }
+
+        // Build the per-column statistics.
+        ArrayList<ColumnStats> columnStats = new ArrayList<>(numCols);
+        for (int iCol = 0; iCol < numCols; iCol++)
+            columnStats.add(collectors[iCol].getColumnStats());
+
+        // For heap files, every page except the header page (page 0) is a data
+        // page.
+        int numDataPages = dbFile.getNumPages() - 1;
+        if (numDataPages < 0)
+            numDataPages = 0;
+
+        float avgTupleSize = 0.0f;
+        if (numTuples > 0)
+            avgTupleSize = (float) totalTupleBytes / numTuples;
+
+        // Store the newly computed statistics, and persist them to the header
+        // page via the file manager.
+        stats = new TableStats(numDataPages, numTuples, avgTupleSize,
+            columnStats);
+        heapFileManager.saveMetadata(this);
     }
 
 
