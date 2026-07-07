@@ -399,8 +399,15 @@ public class SelectClause {
                 expr.traverse(subquerySchemaComputer);
             }
 
-            // Update the result-schema with this select-value's column-info(s).
-            resultSchema = new Schema(selVal.getColumnInfos(fromSchema, resultSchema));
+            // Append this select-value's column-info(s) to the result schema.
+            // (Previously this *replaced* the result schema on every iteration,
+            // so only the final select-value's columns survived.  That corrupts
+            // the schema of derived tables/subqueries, since only the last
+            // column remained resolvable in the enclosing query.)
+            for (ColumnInfo colInfo :
+                    selVal.getColumnInfos(fromSchema, resultSchema)) {
+                resultSchema.addColumnInfo(colInfo);
+            }
         }
 
         logger.debug("Query schema:  " + resultSchema);
