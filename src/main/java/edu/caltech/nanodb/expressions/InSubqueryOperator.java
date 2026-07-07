@@ -99,18 +99,25 @@ public class InSubqueryOperator extends SubqueryOperator {
             valueTup.addValue(expr.evaluate(env));
         }
 
+        boolean found = false;
         subqueryPlan.initialize();
         while (true) {
             Tuple subqueryTup = subqueryPlan.getNextTuple();
             if (subqueryTup == null)
                 break;
 
-            if (TupleComparator.areTuplesEqual(valueTup, subqueryTup))
-                return Boolean.TRUE;
+            if (TupleComparator.areTuplesEqual(valueTup, subqueryTup)) {
+                found = true;
+                break;
+            }
         }
+        subqueryPlan.cleanUp();
 
-        // If we got here, nothing matched.
-        return Boolean.FALSE;
+        // For "value IN (subquery)" the result is TRUE when a matching row was
+        // found; for "value NOT IN (subquery)" (invert == true) the result is
+        // negated.
+        boolean result = found ^ invert;
+        return result ? Boolean.TRUE : Boolean.FALSE;
     }
 
 

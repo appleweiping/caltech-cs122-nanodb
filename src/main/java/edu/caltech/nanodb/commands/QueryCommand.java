@@ -103,7 +103,20 @@ public abstract class QueryCommand extends Command {
             TupleProcessor processor =
                 getTupleProcessor(server.getEventDispatcher());
 
-            EvalStats stats = QueryEvaluator.executePlan(plan, processor);
+            EvalStats stats;
+            try {
+                stats = QueryEvaluator.executePlan(plan, processor);
+            }
+            catch (ExecutionException e) {
+                throw e;
+            }
+            catch (Exception e) {
+                // Wrap any error that occurs during plan evaluation (e.g. an
+                // ExpressionException thrown by a scalar subquery that produces
+                // the wrong number of rows/columns) in an ExecutionException, so
+                // that command execution reports a consistent failure type.
+                throw new ExecutionException(e);
+            }
 
             // Print out the evaluation statistics.
 
