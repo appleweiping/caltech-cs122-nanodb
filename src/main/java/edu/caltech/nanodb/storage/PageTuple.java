@@ -496,29 +496,37 @@ public abstract class PageTuple implements Tuple {
      * @param iCol the index of the column to set to <tt>NULL</tt>
      */
     private void setNullColumnValue(int iCol) {
-        /* TODO:  Implement!
-         *
-         * The column's flag in the tuple's null-bitmap must be set to true.
-         * Also, the data occupied by the column's value must be removed.
-         * There are many helpful methods that can be used for this method:
-         *  - isNullValue() and setNullFlag() to check/change the null-bitmap
-         *  - deleteTupleDataRange() to remove part of a tuple's data
-         *
-         * You will have to examine the column's type as well; you can use
-         * the schema.getColumnInfo(iCol) method to determine the column's
-         * type; schema.getColumnInfo(iCol).getType() to get the basic SQL
-         * data type.  If the column is a variable-size column (e.g. VARCHAR)
-         * then you may need to retrieve details from the column itself using
-         * the dbPage member, and the getStorageSize() field.
-         *
-         * Finally, the valueOffsets array is extremely important, because it
-         * contains the starting offset of every non-NULL column's data in the
-         * tuple.  Setting a column's value to NULL will obviously affect at
-         * least some of the value-offsets.  Make sure to update this array
-         * properly as well.  (Note that columns whose value is NULL will have
-         * the special NULL_OFFSET constant as their offset in the tuple.)
-         */
-        throw new UnsupportedOperationException("TODO:  Implement!");
+        // If the column is already NULL, there is nothing to do.
+        if (isNullValue(iCol))
+            return;
+
+        // Determine how many bytes the (currently non-NULL) column value
+        // occupies, so we know how much data to remove from the tuple.
+        int valueOffset = valueOffsets[iCol];
+        ColumnType colType = schema.getColumnInfo(iCol).getType();
+        int dataLength = getColumnValueSize(colType, valueOffset);
+
+        // Remove the space occupied by the column's value.  This slides the
+        // data at lower offsets forward (toward higher offsets), so all columns
+        // that appeared *before* this one in the tuple layout shift by
+        // dataLength bytes.
+        deleteTupleDataRange(valueOffset, dataLength);
+
+        // Mark the column as NULL in the tuple's null-bitmap.
+        setNullFlag(iCol, true);
+
+        // Now fix up the cached value-offsets.  This column is now NULL.
+        valueOffsets[iCol] = NULL_OFFSET;
+
+        // Every non-NULL column that started at a *lower* offset than the
+        // removed value has been shifted forward by dataLength bytes.
+        for (int i = 0; i < schema.numColumns(); i++) {
+            if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < valueOffset)
+                valueOffsets[i] += dataLength;
+        }
+
+        // The tuple's end also shifts forward by the removed bytes.
+        endOffset += dataLength;
     }
 
 
@@ -537,33 +545,105 @@ public abstract class PageTuple implements Tuple {
         if (value == null)
             throw new IllegalArgumentException("value cannot be null");
 
-        /* TODO:  Implement!
-         *
-         * This time, the column's flag in the tuple's null-bitmap must be set
-         * to false (if it was true before).
-         *
-         * The trick is to figure out the size of the old column-value, and
-         * the size of the new column-value, so that the right amount of space
-         * can be made available for the new value.  If the column is a fixed-
-         * size type (e.g. an INTEGER) then this is easy, but if the column is
-         * a variable-size type (e.g. VARCHAR) then this will be more
-         * involved.  As before, retrieving the column's type will be important
-         * in implementing the method:  schema.getColumnInfo(iCol), and then
-         * schema.getColumnInfo(iCol).getType() to get the basic type info.
-         * You can use the getColumnValueSize() method to determine the size
-         * of a value as well.
-         *
-         * As before, the valueOffsets array is extremely important to use and
-         * modify correctly, so take care in how you manage it.
-         *
-         * The tuple's data in the page starts at the offset returned by the
-         * getDataStartOffset() method; this is the offset past the tuple's
-         * null-bitmask.
-         *
-         * Finally, once you have made space for the new column value, you can
-         * write the value itself using the writeNonNullValue() method.
-         */
-        throw new UnsupportedOperationException("TODO:  Implement!");
+        ColumnType colType = schema.getColumnInfo(iCol).getType();
+
+        // Compute the number of bytes the *new* value will occupy.  For
+        // variable-size types (VARCHAR) this depends on the value itself.
+        int newDataLength;
+        if (colType.getBaseType() == SQLDataType.VARCHAR) {
+            String strValue = TypeConverter.getStringValue(value);
+            newDataLength = getStorageSize(colType, strValue.length());
+        }
+        else {
+            newDataLength = getStorageSize(colType, 0);
+        }
+
+        int writeOffset;
+
+        if (isNullValue(iCol)) {
+            // The column was previously NULL, so no space is currently
+            // allocated for it.  We must insert space for the new value at the
+            // correct position in the tuple.
+            //
+            // The value for column iCol logically goes immediately before the
+            // value of the next non-NULL column (columns are laid out in
+            // schema order).  We find that insertion offset by scanning forward
+            // for the first non-NULL column after iCol; if none exists, the
+            // value is appended at the end of the tuple's data.
+            int insertOffset = endOffset;
+            for (int i = iCol + 1; i < schema.numColumns(); i++) {
+                if (valueOffsets[i] != NULL_OFFSET) {
+                    insertOffset = valueOffsets[i];
+                    break;
+                }
+            }
+
+            // Make room for the new value.  This slides data at lower offsets
+            // backward (toward lower offsets), so columns before the insertion
+            // point shift by newDataLength bytes.
+            insertTupleDataRange(insertOffset, newDataLength);
+
+            writeOffset = insertOffset - newDataLength;
+
+            // Clear the null-flag for this column.
+            setNullFlag(iCol, false);
+
+            // Fix up cached offsets:  every non-NULL column that started at an
+            // offset strictly *before* the insertion point moved backward by
+            // newDataLength bytes.
+            for (int i = 0; i < schema.numColumns(); i++) {
+                if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < insertOffset)
+                    valueOffsets[i] -= newDataLength;
+            }
+            endOffset -= newDataLength;
+
+            // Record the new offset for this column.
+            valueOffsets[iCol] = writeOffset;
+        }
+        else {
+            // The column already has a non-NULL value.  Determine the size of
+            // the old value so we can resize the space as needed.
+            int oldOffset = valueOffsets[iCol];
+            int oldDataLength = getColumnValueSize(colType, oldOffset);
+            int sizeChange = newDataLength - oldDataLength;
+
+            if (sizeChange > 0) {
+                // New value is larger:  insert additional space at the *start*
+                // of the existing value.  insertTupleDataRange moves data at
+                // offsets below oldOffset backward by sizeChange bytes.
+                insertTupleDataRange(oldOffset, sizeChange);
+
+                for (int i = 0; i < schema.numColumns(); i++) {
+                    if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < oldOffset)
+                        valueOffsets[i] -= sizeChange;
+                }
+                endOffset -= sizeChange;
+                writeOffset = oldOffset - sizeChange;
+                valueOffsets[iCol] = writeOffset;
+            }
+            else if (sizeChange < 0) {
+                // New value is smaller:  remove the excess bytes from the front
+                // of the old value.  deleteTupleDataRange moves data at offsets
+                // below (oldOffset) forward by (-sizeChange) bytes.
+                int removeLen = -sizeChange;
+                deleteTupleDataRange(oldOffset, removeLen);
+
+                for (int i = 0; i < schema.numColumns(); i++) {
+                    if (valueOffsets[i] != NULL_OFFSET && valueOffsets[i] < oldOffset)
+                        valueOffsets[i] += removeLen;
+                }
+                endOffset += removeLen;
+                writeOffset = oldOffset + removeLen;
+                valueOffsets[iCol] = writeOffset;
+            }
+            else {
+                // Same size:  we can overwrite in place.
+                writeOffset = oldOffset;
+            }
+        }
+
+        // Finally, write the new value into the space we prepared.
+        writeNonNullValue(dbPage, writeOffset, colType, value);
     }
 
 

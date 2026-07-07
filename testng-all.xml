@@ -1,0 +1,62 @@
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd" >
+
+<!--
+  Full test suite for the implemented assignments.  Unlike the default
+  testng.xml (which restricts execution to the framework+parser groups), this
+  suite runs every functional test class shipped with the base skeleton that
+  exercises the storage layer, SQL translation/joins, grouping/aggregation,
+  and constraint enforcement.  The B+Tree tests referenced by the original
+  testng.xml are omitted because the B+Tree tuple-file module is not part of
+  this base skeleton.
+-->
+<suite name="nanodb-all-tests" verbose="1">
+
+  <test name="framework-and-parser">
+    <packages>
+      <package name="edu.caltech.test.nanodb.expressions" />
+      <package name="edu.caltech.test.nanodb.relations" />
+      <package name="edu.caltech.test.nanodb.sqlparse" />
+      <package name="edu.caltech.test.nanodb.util" />
+    </packages>
+  </test>
+
+  <test name="storage-tests">
+    <classes>
+      <class name="edu.caltech.test.nanodb.storage.TestDBFile" />
+      <class name="edu.caltech.test.nanodb.storage.TestDBPage" />
+      <class name="edu.caltech.test.nanodb.storage.TestFileManager" />
+      <class name="edu.caltech.test.nanodb.storage.TestFilePointer" />
+      <class name="edu.caltech.test.nanodb.storage.writeahead.TestLogSequenceNumber" />
+    </classes>
+  </test>
+
+  <test name="assignment1-storage-format">
+    <classes>
+      <class name="edu.caltech.test.nanodb.storage.heapfile.TestHeapTableFormat" />
+    </classes>
+  </test>
+
+  <test name="assignment2-sql-and-joins">
+    <classes>
+      <class name="edu.caltech.test.nanodb.sql.TestSimpleSelects" />
+      <class name="edu.caltech.test.nanodb.sql.TestSelectProject" />
+      <class name="edu.caltech.test.nanodb.sql.TestStringMatch" />
+      <class name="edu.caltech.test.nanodb.sql.TestNaturalUsingJoins" />
+      <class name="edu.caltech.test.nanodb.sql.TestAggregation" />
+      <class name="edu.caltech.test.nanodb.sql.TestGroupBy" />
+      <class name="edu.caltech.test.nanodb.sql.TestGroupingAndAggregation" />
+      <class name="edu.caltech.test.nanodb.sql.TestHaving" />
+      <class name="edu.caltech.test.nanodb.functions.TestSimpleFunctions" />
+    </classes>
+  </test>
+
+  <test name="constraint-tests">
+    <classes>
+      <class name="edu.caltech.test.nanodb.constraints.TestPrimaryKeyOps" />
+      <class name="edu.caltech.test.nanodb.constraints.TestNotNullOps" />
+      <class name="edu.caltech.test.nanodb.constraints.TestForeignKeyOps" />
+      <class name="edu.caltech.test.nanodb.constraints.TestUniqueOps" />
+    </classes>
+  </test>
+
+</suite>

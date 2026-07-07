@@ -598,7 +598,48 @@ public class DataPage {
                 " slots, but slot " + slot + " was requested for deletion.");
         }
 
-        // TODO:  Complete this implementation.
-        throw new UnsupportedOperationException("TODO:  Implement!");
+        // Determine the range of data occupied by the tuple being deleted, so
+        // that we can reclaim that space.
+        int tupleStart = getSlotValue(dbPage, slot);
+        if (tupleStart == EMPTY_SLOT) {
+            throw new IllegalArgumentException(
+                "Slot " + slot + " is already empty.");
+        }
+        int tupleLength = getTupleLength(dbPage, slot);
+
+        logger.debug(String.format(
+            "Deleting tuple at slot %d, offset %d, length %d bytes",
+            slot, tupleStart, tupleLength));
+
+        // Reclaim the space occupied by the tuple's data by sliding the tuples
+        // that reside "below" it (i.e. at lower offsets) forward to fill the
+        // gap.  This helper also fixes up all affected slot offsets so that we
+        // don't clobber adjacent tuples.
+        deleteTupleDataRange(dbPage, tupleStart, tupleLength);
+
+        // Mark this slot as empty now that its tuple is gone.
+        setSlotValue(dbPage, slot, EMPTY_SLOT);
+
+        // Finally, if there are one or more empty slots at the very end of the
+        // slot-table, remove them so that the space can be reclaimed.  We can
+        // only remove a trailing empty slot; if an empty slot is followed by a
+        // non-empty slot, its index is still in use and must be kept.
+        int numSlotsToRemove = 0;
+        for (int iSlot = numSlots - 1; iSlot >= 0; iSlot--) {
+            if (getSlotValue(dbPage, iSlot) == EMPTY_SLOT)
+                numSlotsToRemove++;
+            else
+                break;
+        }
+
+        if (numSlotsToRemove > 0) {
+            int newNumSlots = numSlots - numSlotsToRemove;
+            logger.debug(String.format(
+                "Reclaiming %d trailing empty slot(s); slot-count %d -> %d",
+                numSlotsToRemove, numSlots, newNumSlots));
+            setNumSlots(dbPage, newNumSlots);
+        }
+
+        sanityCheck(dbPage);
     }
 }

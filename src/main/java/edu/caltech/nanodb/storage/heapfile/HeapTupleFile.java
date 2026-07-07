@@ -342,8 +342,11 @@ page_scan:  // So we can break out of the outer loop from inside the inner loop.
                 break;
             }
 
-            // If we reached this point then the page doesn't have enough
-            // space, so go on to the next data page.
+            // This page doesn't have enough space, so go on to the next data
+            // page.  Unpin the current page first so that the Buffer Manager is
+            // free to evict it; leaving it pinned would leak buffer pages as we
+            // scan large tables looking for space.
+            dbPage.unpin();
             pageNo++;
         }
 

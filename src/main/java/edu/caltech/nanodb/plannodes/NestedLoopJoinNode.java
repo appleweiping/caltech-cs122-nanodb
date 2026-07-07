@@ -9,6 +9,7 @@ import org.apache.logging.log4j.LogManager;
 
 import edu.caltech.nanodb.expressions.Expression;
 import edu.caltech.nanodb.expressions.OrderByExpression;
+import edu.caltech.nanodb.expressions.TupleLiteral;
 import edu.caltech.nanodb.queryeval.ColumnStats;
 import edu.caltech.nanodb.queryeval.PlanCost;
 import edu.caltech.nanodb.queryeval.SelectivityEstimator;
@@ -34,6 +35,14 @@ public class NestedLoopJoinNode extends ThetaJoinNode {
 
     /** Set to true when we have exhausted all tuples from our subplans. */
     private boolean done;
+
+
+    /**
+     * For left-outer (and, via swapping, right-outer) joins:  tracks whether
+     * the current left tuple has matched at least one right tuple.  If it has
+     * not, we must still emit the left tuple padded with NULLs on the right.
+     */
+    private boolean matchedCurrentLeft;
 
 
     public NestedLoopJoinNode(PlanNode leftChild, PlanNode rightChild,
@@ -156,8 +165,45 @@ public class NestedLoopJoinNode extends ThetaJoinNode {
         // Use the parent class' helper-function to prepare the schema.
         prepareSchemaStats();
 
-        // TODO:  Implement the rest
-        cost = null;
+        // Estimate the cost of this nested-loop join based on the costs of the
+        // two child plan-nodes.  The nested-loop join iterates over all tuples
+        // from the right subplan for every tuple from the left subplan, so the
+        // number of tuples the join must examine is (leftTuples * rightTuples).
+        PlanCost leftCost = leftChild.getCost();
+        PlanCost rightCost = rightChild.getCost();
+
+        if (leftCost != null && rightCost != null) {
+            // Estimate the fraction of joined tuple-pairs that satisfy the
+            // predicate (the join's selectivity).  A missing predicate joins
+            // everything (selectivity 1.0).
+            float selectivity = 1.0f;
+            if (predicate != null) {
+                selectivity = SelectivityEstimator.estimateSelectivity(
+                    predicate, schema, stats);
+            }
+
+            float numTuples =
+                leftCost.numTuples * rightCost.numTuples * selectivity;
+
+            // The CPU cost is dominated by examining every pair of tuples, plus
+            // the cost of producing the two child inputs.
+            float cpuCost = leftCost.cpuCost + rightCost.cpuCost +
+                leftCost.numTuples * rightCost.numTuples;
+
+            // The right subplan is re-scanned once per left tuple, so its block
+            // IOs are multiplied by the number of left tuples.
+            long numBlockIOs = leftCost.numBlockIOs +
+                (long) (leftCost.numTuples * rightCost.numBlockIOs);
+            long numLargeSeeks = leftCost.numLargeSeeks + rightCost.numLargeSeeks;
+
+            float tupleSize = leftCost.tupleSize + rightCost.tupleSize;
+
+            cost = new PlanCost(numTuples, tupleSize, cpuCost, numBlockIOs,
+                numLargeSeeks);
+        }
+        else {
+            cost = null;
+        }
     }
 
 
@@ -167,6 +213,7 @@ public class NestedLoopJoinNode extends ThetaJoinNode {
         done = false;
         leftTuple = null;
         rightTuple = null;
+        matchedCurrentLeft = false;
     }
 
 
@@ -180,8 +227,28 @@ public class NestedLoopJoinNode extends ThetaJoinNode {
             return null;
 
         while (getTuplesToJoin()) {
-            if (canJoinTuples())
+            if (rightTuple == null) {
+                // We have run out of right tuples for the current left tuple.
+                // For a left-outer join, if the current left tuple never
+                // matched any right tuple, we still emit it padded with NULLs
+                // on the right side.
+                if (isLeftOuterJoin() && !matchedCurrentLeft) {
+                    Tuple result = joinTuples(leftTuple,
+                        TupleLiteral.ofSize(rightSchema.numColumns()));
+                    // Ensure we don't emit this padded tuple more than once for
+                    // this left tuple; advancing to the next left tuple on the
+                    // subsequent call is handled by getTuplesToJoin().
+                    matchedCurrentLeft = true;
+                    return result;
+                }
+                // Otherwise, skip this null right-tuple and move on.
+                continue;
+            }
+
+            if (canJoinTuples()) {
+                matchedCurrentLeft = true;
                 return joinTuples(leftTuple, rightTuple);
+            }
         }
 
         return null;
@@ -189,15 +256,72 @@ public class NestedLoopJoinNode extends ThetaJoinNode {
 
 
     /**
+     * Returns {@code true} if this node is performing a left-outer join.  We
+     * treat {@link JoinType#LEFT_OUTER} as left-outer here; right-outer joins
+     * are implemented by the planner swapping the children and using a
+     * left-outer join.
+     */
+    private boolean isLeftOuterJoin() {
+        return joinType == JoinType.LEFT_OUTER ||
+               joinType == JoinType.RIGHT_OUTER;
+    }
+
+
+    /**
      * This helper function implements the logic that sets {@link #leftTuple}
-     * and {@link #rightTuple} based on the nested-loops logic.
+     * and {@link #rightTuple} based on the nested-loops logic.  After a call,
+     * if {@link #leftTuple} is non-null and {@link #rightTuple} is null, that
+     * signals that the right relation has been exhausted for the current left
+     * tuple (which {@link #getNextTuple} uses to emit outer-join padding).
      *
-     * @return {@code true} if another pair of tuples was found to join, or
-     *         {@code false} if no more pairs of tuples are available to join.
+     * @return {@code true} if the loop should continue (either a new tuple pair
+     *         is available, or an outer-join left tuple needs to be flushed), or
+     *         {@code false} if all input has been consumed.
      */
     private boolean getTuplesToJoin() {
-        // TODO:  Implement
-        return false;
+        // If we have no current left tuple, grab the first one and start the
+        // right relation from the beginning.
+        if (leftTuple == null) {
+            leftTuple = leftChild.getNextTuple();
+            if (leftTuple == null) {
+                // No tuples at all (or all left tuples consumed).
+                done = true;
+                return false;
+            }
+            matchedCurrentLeft = false;
+            rightChild.initialize();
+            rightTuple = rightChild.getNextTuple();
+            return true;
+        }
+
+        // We have a current left tuple.  Advance the right relation.
+        rightTuple = rightChild.getNextTuple();
+
+        if (rightTuple == null) {
+            // The right relation is exhausted for this left tuple.  For a
+            // left-outer join that hasn't matched yet, getNextTuple() needs one
+            // more iteration with (leftTuple, null) to emit the padded tuple;
+            // in that case we leave leftTuple in place and report true so the
+            // caller can flush it.  Otherwise, advance to the next left tuple.
+            if (isLeftOuterJoin() && !matchedCurrentLeft) {
+                // Signal "flush the outer-join left tuple".  Keep the same left
+                // tuple; getNextTuple() will set matchedCurrentLeft = true so
+                // that the following call advances the left relation.
+                return true;
+            }
+
+            // Advance to the next left tuple.
+            leftTuple = leftChild.getNextTuple();
+            if (leftTuple == null) {
+                done = true;
+                return false;
+            }
+            matchedCurrentLeft = false;
+            rightChild.initialize();
+            rightTuple = rightChild.getNextTuple();
+        }
+
+        return true;
     }
 
 

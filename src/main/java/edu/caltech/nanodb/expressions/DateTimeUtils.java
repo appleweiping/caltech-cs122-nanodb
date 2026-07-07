@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAmount;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 
@@ -26,8 +27,11 @@ public class DateTimeUtils {
     private static final DateTimeFormatter DATE_FORMATS[] = {
         DateTimeFormatter.ISO_LOCAL_DATE,
         DateTimeFormatter.BASIC_ISO_DATE,
-        DateTimeFormatter.ofPattern("dd MMM yyyy"),
-        DateTimeFormatter.ofPattern("MMM dd yyyy")
+        // Text tokens like MMM (month abbreviation) are locale-sensitive, so
+        // pin them to Locale.ENGLISH; otherwise "Oct" fails to parse under a
+        // non-English default locale (e.g. zh_CN).
+        DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)
     };
 
     /**
@@ -37,7 +41,9 @@ public class DateTimeUtils {
      */
     private static final DateTimeFormatter TIME_FORMATS[] = {
         DateTimeFormatter.ISO_LOCAL_TIME,
-        DateTimeFormatter.ofPattern("h:mm[:ss[.SSS]][ ][a]") //,
+        // The "a" token (AM/PM) is locale-sensitive; pin to Locale.ENGLISH so
+        // that "PM" parses regardless of the JVM's default locale.
+        DateTimeFormatter.ofPattern("h:mm[:ss[.SSS]][ ][a]", Locale.ENGLISH) //,
 //        DateTimeFormatter.ofPattern("h:mm[:ss[.SSS]][a]")
     };
 
