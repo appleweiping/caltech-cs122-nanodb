@@ -848,7 +848,9 @@ public class FromClause {
             // names aren't ambiguous on one or the other side.
             for (String name: commonCols) {
                 checkJoinColumn(context, "left", leftSchema, name);
-                checkJoinColumn(context, "right", leftSchema, name);
+                // (Was checking leftSchema for the right side -- a bug that
+                // masked ambiguous common-column names on the right relation.)
+                checkJoinColumn(context, "right", rightSchema, name);
 
                 // Seems OK, so add it to the result.
                 ColumnInfo lhsColInfo = leftSchema.getColumnInfo(name);

@@ -16,6 +16,7 @@ import edu.caltech.nanodb.expressions.LiteralValue;
 import edu.caltech.nanodb.expressions.TypeConverter;
 
 import edu.caltech.nanodb.relations.ColumnInfo;
+import edu.caltech.nanodb.relations.SchemaNameException;
 import edu.caltech.nanodb.relations.SQLDataType;
 import edu.caltech.nanodb.relations.Schema;
 
@@ -112,15 +113,28 @@ public class SelectivityEstimator {
                                             ArrayList<ColumnStats> stats) {
         float selectivity = DEFAULT_SELECTIVITY;
 
-        if (expr instanceof BooleanOperator) {
-            // A Boolean AND, OR, or NOT operation.
-            BooleanOperator bool = (BooleanOperator) expr;
-            selectivity = estimateBoolOperSelectivity(bool, exprSchema, stats);
+        try {
+            if (expr instanceof BooleanOperator) {
+                // A Boolean AND, OR, or NOT operation.
+                BooleanOperator bool = (BooleanOperator) expr;
+                selectivity = estimateBoolOperSelectivity(bool, exprSchema, stats);
+            }
+            else if (expr instanceof CompareOperator) {
+                // This is a simple comparison between expressions.
+                CompareOperator comp = (CompareOperator) expr;
+                selectivity = estimateCompareSelectivity(comp, exprSchema, stats);
+            }
         }
-        else if (expr instanceof CompareOperator) {
-            // This is a simple comparison between expressions.
-            CompareOperator comp = (CompareOperator) expr;
-            selectivity = estimateCompareSelectivity(comp, exprSchema, stats);
+        catch (SchemaNameException e) {
+            // A column-reference in the predicate could not be resolved against
+            // the supplied schema -- for example, a NATURAL-join equijoin
+            // condition uses an unqualified column name that is ambiguous in the
+            // combined join schema.  Selectivity estimation is only a heuristic,
+            // so rather than fail the whole query we fall back on the default
+            // selectivity.
+            logger.debug("Could not resolve columns while estimating " +
+                "selectivity of \"" + expr + "\"; using default selectivity", e);
+            selectivity = DEFAULT_SELECTIVITY;
         }
 
         return selectivity;
